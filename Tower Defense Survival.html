@@ -127,12 +127,13 @@ const TAU=6.283,PUR=[.65,.25,1],BG=[[0,0,0],[.045,.045,.11],[.1,.025,.045],[.02,
 /* sound: synthesized, so there are no files to load */
 let au,noise,beats=0,sx=0,sy=0,shake=0,primed=0,playing=0;
 const bgm=$('bgm');
-function unlock(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+function unlock(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.resolve();
  if(!au){au=new AC;noise=au.createBuffer(1,au.sampleRate*2,au.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- if(au.state!='running')au.resume()}
+ if(au.state!='running')return au.resume().catch(e=>console.warn('Audio could not resume:',e));
+ return Promise.resolve()}
 addEventListener('pointerup',()=>{unlock();
  if(playing){if(bgm.paused&&mode=='play')bgm.play().catch(()=>{})}
- else if(!primed){primed=1;bgm.muted=true;bgm.play().then(()=>{if(!playing)bgm.pause();bgm.muted=false}).catch(()=>primed=0)}});
+ else if(!primed){primed=1;bgm.muted=true;bgm.play().then(()=>{if(!playing)bgm.pause();bgm.muted=false}).catch(()=>{primed=0;bgm.muted=false})}});
 document.addEventListener('visibilitychange',()=>{if(playing&&mode=='play'){if(document.hidden)bgm.pause();else bgm.play().catch(()=>{})}});
 let out,verb,vary=1;
 function bus(){if(out)return;const c=au.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=8;c.connect(au.destination);
@@ -175,7 +176,7 @@ function reset(){area=kills=ct=tk=kick=camx=camy=0;zoom=1;gate=focus=null;curse=
  for(const a of[P,E,S])for(const o of a)o.on=0;
  $('hud').hidden=$('over').hidden=$('cred').hidden=true;closeMenu(1);const h=$('hint');h.hidden=false;h.style.animation='none';h.offsetWidth;h.style.animation=''}
 
-function start(){mode='absorb';sfx('start');const out=Math.hypot(W,H)/2+20;
+function start(){mode='absorb';unlock().then(()=>sfx('start'));const out=Math.hypot(W,H)/2+20;
  for(let i=0;i<400;i++){const a=Math.random()*6.283,d=out+Math.random()*200,
   u=a+Math.PI-Math.asin((90+Math.random()*110)/d); /* aim beside the ball, all the same way round */
   Object.assign(P[i],{on:1,k:0,m:0,t:-Math.random()*2,x:Math.cos(a)*d,y:Math.sin(a)*d,vx:Math.cos(u)*340,vy:Math.sin(u)*340})}}
